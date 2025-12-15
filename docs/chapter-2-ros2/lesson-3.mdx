@@ -1,0 +1,283 @@
+---
+sidebar_position: 3
+---
+
+# Lesson 3: ROS 2 Launch Files and Lifecycle
+
+## Introduction to Launch Files
+
+Launch files in ROS 2 allow you to start multiple nodes at once, set parameters, and configure the environment for your robot application. They provide a convenient way to manage complex robot systems with many interacting components.
+
+## Launch File Structure
+
+### Python Launch Files
+
+ROS 2 uses Python-based launch files (typically named `*.launch.py`). The launch system provides a structured way to define what nodes to run and how to configure them.
+
+Basic launch file structure:
+```python
+from launch import LaunchDescription
+from launch_ros.actions import Node
+
+def generate_launch_description():
+    return LaunchDescription([
+        Node(
+            package='package_name',
+            executable='executable_name',
+            name='node_name',
+            parameters=[
+                {'param_name': 'param_value'}
+            ],
+            remappings=[
+                ('original_topic', 'new_topic')
+            ]
+        )
+    ])
+```
+
+### Launch Arguments
+
+Launch files can accept arguments to make them more flexible:
+```python
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+
+def generate_launch_description():
+    # Declare launch arguments
+    param_file = DeclareLaunchArgument(
+        'param_file',
+        default_value='/path/to/params.yaml',
+        description='Path to parameters file'
+    )
+
+    # Use launch configuration
+    config_file_path = LaunchConfiguration('param_file')
+
+    return LaunchDescription([
+        param_file,
+        Node(
+            package='package_name',
+            executable='executable_name',
+            name='node_name',
+            parameters=[config_file_path]
+        )
+    ])
+```
+
+## Node Lifecycle Management
+
+### Lifecycle Nodes
+
+ROS 2 introduces lifecycle nodes that provide better control over node state transitions. Lifecycle nodes have a well-defined state machine with the following states:
+
+- **Unconfigured**: Initial state after creation
+- **Inactive**: Configured but not active
+- **Active**: Running and processing data
+- **Finalized**: Ready for cleanup
+
+### State Transitions
+
+Lifecycle nodes can transition between states:
+1. Unconfigured → Inactive (configure transition)
+2. Inactive → Active (activate transition)
+3. Active → Inactive (deactivate transition)
+4. Inactive → Unconfigured (cleanup transition)
+5. Any state → Finalized (shutdown transition)
+
+### Implementing Lifecycle Nodes
+
+In C++:
+```cpp
+#include "rclcpp_lifecycle/lifecycle_node.hpp"
+
+class LifecycleNodeExample : public rclcpp_lifecycle::LifecycleNode
+{
+public:
+    LifecycleNodeExample() : rclcpp_lifecycle::LifecycleNode("lifecycle_node") {}
+
+    rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn
+    on_configure(const rclcpp_lifecycle::State &)
+    {
+        // Initialize resources
+        return rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn::SUCCESS;
+    }
+
+    rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn
+    on_activate(const rclcpp_lifecycle::State &)
+    {
+        // Activate publishers/subscribers
+        return rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn::SUCCESS;
+    }
+
+    rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn
+    on_deactivate(const rclcpp_lifecycle::State &)
+    {
+        // Deactivate publishers/subscribers
+        return rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn::SUCCESS;
+    }
+
+    rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn
+    on_cleanup(const rclcpp_lifecycle::State &)
+    {
+        // Clean up resources
+        return rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn::SUCCESS;
+    }
+};
+```
+
+## Launch System Features
+
+### Composable Nodes
+
+Launch files can load multiple nodes into a single process using composable nodes:
+```python
+from launch import LaunchDescription
+from launch_ros.actions import ComposableNodeContainer
+from launch_ros.descriptions import ComposableNode
+
+def generate_launch_description():
+    container = ComposableNodeContainer(
+        name='container',
+        namespace='',
+        package='rclcpp_components',
+        executable='component_container_mt',
+        composable_node_descriptions=[
+            ComposableNode(
+                package='image_proc',
+                plugin='image_proc::RectifyNode',
+                name='rectify_node'
+            ),
+            ComposableNode(
+                package='image_view',
+                plugin='image_view::ImageViewNode',
+                name='image_view_node'
+            )
+        ]
+    )
+
+    return LaunchDescription([container])
+```
+
+### Conditional Launch
+
+Launch files can include conditional logic:
+```python
+from launch import LaunchDescription, LaunchCondition
+from launch.actions import LogInfo
+from launch.substitutions import PythonExpression
+
+def generate_launch_description():
+    return LaunchDescription([
+        LogInfo(
+            msg='Debug mode enabled',
+            condition=LaunchCondition(
+                PythonExpression(['launch_config.debug == True'])
+            )
+        )
+    ])
+```
+
+## Parameter Management
+
+### YAML Parameter Files
+
+Parameters can be defined in YAML files:
+```yaml
+/**:
+  ros__parameters:
+    param1: value1
+    param2: 42
+    param3: [1.0, 2.0, 3.0]
+```
+
+### Parameter Loading in Launch Files
+
+```python
+Node(
+    package='package_name',
+    executable='executable_name',
+    name='node_name',
+    parameters=[
+        '/path/to/params.yaml',
+        {'param_name': 'param_value'}
+    ]
+)
+```
+
+## AI → Simulation → Physical Robot Mapping
+
+In the context of launch files and lifecycle management:
+1. **AI**: Use simple launch configurations for algorithm testing
+2. **Simulation**: Create complex launch files for full robot simulation
+3. **Physical Robot**: Deploy validated launch configurations to real hardware
+
+## Best Practices
+
+### Launch File Organization
+- Use descriptive names for launch files
+- Separate launch files by functionality
+- Use launch arguments for flexibility
+- Document launch file parameters
+
+### Lifecycle Management
+- Use lifecycle nodes for complex systems
+- Implement proper error handling in state transitions
+- Use lifecycle nodes for resource management
+- Test all state transitions thoroughly
+
+### Parameter Configuration
+- Separate parameters into different files by function
+- Use consistent naming conventions
+- Validate parameter values at startup
+- Document all parameters
+
+## Practical Example: Complete Launch File
+
+```python
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+
+def generate_launch_description():
+    # Declare launch arguments
+    use_sim_time = DeclareLaunchArgument(
+        'use_sim_time',
+        default_value='false',
+        description='Use simulation clock if true'
+    )
+
+    # Get launch configuration
+    use_sim_time_config = LaunchConfiguration('use_sim_time')
+
+    # Robot state publisher node
+    robot_state_publisher = Node(
+        package='robot_state_publisher',
+        executable='robot_state_publisher',
+        parameters=[
+            {'use_sim_time': use_sim_time_config},
+            {'robot_description':
+                open('/path/to/robot.urdf').read()
+            }
+        ]
+    )
+
+    # Joint state publisher node
+    joint_state_publisher = Node(
+        package='joint_state_publisher',
+        executable='joint_state_publisher',
+        parameters=[{'use_sim_time': use_sim_time_config}]
+    )
+
+    return LaunchDescription([
+        use_sim_time,
+        robot_state_publisher,
+        joint_state_publisher
+    ])
+```
+
+## Summary
+
+Launch files and lifecycle management are essential for organizing and controlling complex ROS 2 systems. Launch files provide a structured way to start multiple nodes with appropriate parameters and configurations, while lifecycle nodes offer fine-grained control over node state and resource management. Understanding these concepts is crucial for developing robust and maintainable robotic applications that can transition smoothly from AI development through simulation to physical robot deployment.

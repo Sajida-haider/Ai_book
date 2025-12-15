@@ -1,0 +1,178 @@
+---
+sidebar_position: 2
+---
+
+# Lesson 2: URDF and Robot Modeling
+
+## Introduction to URDF
+
+URDF (Unified Robot Description Format) is an XML format used in ROS to describe robot models. It defines the physical and visual properties of a robot, including its links, joints, and other components.
+
+## URDF Structure
+
+### Links
+
+A link represents a rigid body in the robot. Each link has:
+- Visual properties (shape, color, material)
+- Collision properties (collision mesh)
+- Inertial properties (mass, center of mass, inertia tensor)
+
+Example of a link definition:
+```xml
+<link name="link_name">
+  <visual>
+    <geometry>
+      <cylinder length="0.6" radius="0.2"/>
+    </geometry>
+  </visual>
+  <collision>
+    <geometry>
+      <cylinder length="0.6" radius="0.2"/>
+    </geometry>
+  </collision>
+  <inertial>
+    <mass value="10.0"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <inertia ixx="1.0" ixy="0.0" ixz="0.0" iyy="1.0" iyz="0.0" izz="1.0"/>
+  </inertial>
+</link>
+```
+
+### Joints
+
+Joints connect links and define how they can move relative to each other. Joint types include:
+- **Fixed**: No movement between links
+- **Revolute**: Rotational movement around an axis
+- **Continuous**: Revolute joint without limits
+- **Prismatic**: Linear sliding movement
+- **Floating**: 6 DOF movement
+- **Planar**: Movement in a plane
+
+Example of a joint definition:
+```xml
+<joint name="joint_name" type="revolute">
+  <parent link="parent_link"/>
+  <child link="child_link"/>
+  <origin xyz="0 0 1" rpy="0 0 0"/>
+  <axis xyz="0 0 1"/>
+  <limit lower="-1.57" upper="1.57" effort="100" velocity="1"/>
+</joint>
+```
+
+## Robot Modeling Best Practices
+
+### Design Considerations
+
+- **Kinematic Chain**: Ensure proper parent-child relationships
+- **Base Link**: Define a clear base link for the robot
+- **End Effectors**: Model tools and grippers as separate links
+- **Sensors**: Include sensor mounting points in the model
+
+### Visual vs. Collision Models
+
+- **Visual models**: Used for visualization (RViz, Gazebo)
+- **Collision models**: Used for physics simulation and collision detection
+- Collision models can be simplified for better performance
+
+## Xacro for Complex Models
+
+Xacro (XML Macros) allows you to create more maintainable URDF files by:
+- Defining reusable macros
+- Using mathematical expressions
+- Including other Xacro files
+- Using parameters
+
+Example of a Xacro macro:
+```xml
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="cylinder_inertia" params="m r h">
+    <inertia ixx="${m*(3*r*r+h*h)/12}" ixy="0" ixz="0"
+             iyy="${m*(3*r*r+h*h)/12}" iyz="0"
+             izz="${m*r*r/2}"/>
+  </xacro:macro>
+</robot>
+```
+
+## Integration with ROS 2
+
+### Robot State Publisher
+
+The `robot_state_publisher` node reads the URDF and publishes:
+- Joint positions via TF
+- Robot description via `/robot_description` topic
+
+### TF (Transforms)
+
+URDF defines the static transforms between robot links. The TF system allows:
+- Real-time transform computation
+- Transform lookups between any two frames
+- Visualization of robot kinematics
+
+## AI → Simulation → Physical Robot Mapping
+
+In the context of URDF and robot modeling:
+1. **AI**: Create abstract robot models with simplified kinematics
+2. **Simulation**: Develop detailed URDF models for physics simulation
+3. **Physical Robot**: Validate URDF accuracy with real robot measurements
+
+## Practical Example: Simple Robot Arm
+
+```xml
+<?xml version="1.0"?>
+<robot name="simple_arm">
+  <!-- Base link -->
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <cylinder length="0.1" radius="0.2"/>
+      </geometry>
+      <material name="blue">
+        <color rgba="0 0 1 0.8"/>
+      </material>
+    </visual>
+  </link>
+
+  <!-- Shoulder joint -->
+  <joint name="shoulder_joint" type="revolute">
+    <parent link="base_link"/>
+    <child link="shoulder_link"/>
+    <origin xyz="0 0 0.05" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.57" upper="1.57" effort="100" velocity="1"/>
+  </joint>
+
+  <link name="shoulder_link">
+    <visual>
+      <geometry>
+        <box size="0.1 0.1 0.2"/>
+      </geometry>
+    </visual>
+  </link>
+</robot>
+```
+
+## Validation and Testing
+
+### URDF Validation
+
+- Check for proper XML syntax
+- Verify all joint and link references exist
+- Ensure kinematic chain is connected
+
+### Simulation Testing
+
+- Test in Gazebo or other simulators
+- Verify joint limits and ranges
+- Check collision detection
+
+## Common Issues and Solutions
+
+- **Disconnected kinematic chains**: Ensure all links are connected
+- **Missing inertial properties**: Add mass and inertia for physics simulation
+- **Invalid joint limits**: Set appropriate limits for physical constraints
+- **Poor collision meshes**: Simplify complex geometries for better performance
+
+## Summary
+
+URDF is fundamental to robot modeling in ROS 2, providing a standardized way to describe robot kinematics and dynamics. Proper URDF models are essential for simulation, visualization, and control of robotic systems. The AI → Simulation → Physical Robot mapping ensures that models developed at each stage are appropriate for their intended use while maintaining consistency across the development pipeline.

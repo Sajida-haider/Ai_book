@@ -1,0 +1,254 @@
+---
+sidebar_position: 4
+---
+
+# Lesson 4: ROS 2 Tools and Debugging
+
+## Introduction to ROS 2 Tools
+
+ROS 2 provides a rich ecosystem of tools for development, debugging, and monitoring robotic applications. These tools are essential for understanding system behavior, identifying issues, and optimizing performance.
+
+## Command Line Tools
+
+### ros2 topic
+
+The `ros2 topic` command allows you to interact with topics in the ROS 2 system:
+
+- `ros2 topic list`: List all active topics
+- `ros2 topic echo <topic_name>`: Print messages from a topic
+- `ros2 topic info <topic_name>`: Show information about a topic
+- `ros2 topic pub <topic_name> <msg_type> <args>`: Publish messages to a topic
+
+Example:
+```bash
+# Echo messages from a laser scan topic
+ros2 topic echo /scan sensor_msgs/msg/LaserScan
+
+# Publish a message to a command velocity topic
+ros2 topic pub /cmd_vel geometry_msgs/msg/Twist '{linear: {x: 0.5}, angular: {z: 0.2}}'
+```
+
+### ros2 service
+
+The `ros2 service` command allows you to interact with services:
+
+- `ros2 service list`: List all active services
+- `ros2 service call <service_name> <service_type> <request>`: Call a service
+
+Example:
+```bash
+# Call a reset simulation service
+ros2 service call /reset_simulation std_srvs/srv/Empty
+```
+
+### ros2 action
+
+The `ros2 action` command allows you to interact with actions:
+
+- `ros2 action list`: List all active actions
+- `ros2 action send_goal <action_name> <action_type> <goal>`: Send an action goal
+
+### ros2 node
+
+The `ros2 node` command provides information about nodes:
+
+- `ros2 node list`: List all active nodes
+- `ros2 node info <node_name>`: Show information about a specific node
+
+### ros2 param
+
+The `ros2 param` command allows you to interact with node parameters:
+
+- `ros2 param list <node_name>`: List parameters for a node
+- `ros2 param get <node_name> <param_name>`: Get a parameter value
+- `ros2 param set <node_name> <param_name> <value>`: Set a parameter value
+
+## Visualization Tools
+
+### RViz2
+
+RViz2 is the 3D visualization tool for ROS 2. It allows you to:
+- Visualize robot models and sensor data
+- Display various data types (point clouds, laser scans, images)
+- Create custom displays and panels
+- Record and playback data
+
+Key features:
+- Robot model visualization using URDF
+- Multiple coordinate frame displays
+- Interactive markers for user input
+- Plugin architecture for custom displays
+
+### PlotJuggler
+
+PlotJuggler is a tool for visualizing time series data from ROS 2 topics. It allows you to:
+- Plot numerical data in real-time
+- Save and load plot configurations
+- Compare different datasets
+- Export plots for documentation
+
+## Debugging Techniques
+
+### Logging in ROS 2
+
+ROS 2 provides multiple logging levels:
+- `DEBUG`: Detailed information for diagnosing problems
+- `INFO`: General information about program execution
+- `WARN`: Warning about potential issues
+- `ERROR`: Error events that don't prevent execution
+- `FATAL`: Critical errors that cause program termination
+
+In C++:
+```cpp
+#include "rclcpp/rclcpp.hpp"
+
+RCLCPP_DEBUG(this->get_logger(), "Debug message with value: %d", value);
+RCLCPP_INFO(this->get_logger(), "Informational message");
+RCLCPP_WARN(this->get_logger(), "Warning message");
+RCLCPP_ERROR(this->get_logger(), "Error message");
+```
+
+In Python:
+```python
+self.get_logger().debug('Debug message')
+self.get_logger().info('Informational message')
+self.get_logger().warn('Warning message')
+self.get_logger().error('Error message')
+```
+
+### Debugging with GDB
+
+For debugging C++ nodes:
+```bash
+# Launch a node with GDB
+gdb --args ros2 run package_name executable_name
+
+# Or attach GDB to a running process
+gdb -p <process_id>
+```
+
+### Memory and Performance Analysis
+
+Tools for performance analysis:
+- `ros2 doctor`: Check ROS 2 installation and configuration
+- `ros2 run demo_nodes_cpp talker` with system monitoring tools
+- `htop`, `top`, `iotop` for system resource monitoring
+- `ros2 bag` for recording and analyzing data
+
+## Data Recording and Playback
+
+### ROS 2 Bag
+
+ROS 2 Bag is used for recording and playing back ROS 2 data:
+
+Recording data:
+```bash
+# Record all topics
+ros2 bag record -a
+
+# Record specific topics
+ros2 bag record /topic1 /topic2
+
+# Record with custom options
+ros2 bag record -o my_recording /scan /image_raw
+```
+
+Playing back data:
+```bash
+# Play back a recording
+ros2 bag play my_recording
+
+# Play with different speeds
+ros2 bag play my_recording --rate 0.5  # Half speed
+```
+
+Analyzing recordings:
+```bash
+# Show information about a recording
+ros2 bag info my_recording
+
+# Filter and extract specific data
+ros2 bag play my_recording --topics /scan
+```
+
+## System Monitoring
+
+### Network Analysis
+
+- `ros2 topic hz <topic_name>`: Monitor message rate
+- `ros2 topic bw <topic_name>`: Monitor bandwidth usage
+- Network monitoring tools for DDS communication
+
+### Process Monitoring
+
+- `ros2 run` with process monitoring
+- Resource usage analysis
+- Memory leak detection
+
+## AI → Simulation → Physical Robot Mapping
+
+In the context of ROS 2 tools and debugging:
+1. **AI**: Use tools for algorithm development and testing in controlled environments
+2. **Simulation**: Apply debugging techniques in simulation to identify issues before hardware deployment
+3. **Physical Robot**: Use tools for monitoring and debugging real hardware systems
+
+## Best Practices for Debugging
+
+### Systematic Approach
+1. Reproduce the issue consistently
+2. Isolate the problematic component
+3. Check logs and messages
+4. Use visualization tools to understand system state
+5. Create minimal test cases
+
+### Logging Best Practices
+- Use appropriate log levels
+- Include relevant context in log messages
+- Avoid excessive logging in production
+- Use structured logging when possible
+
+### Testing Strategies
+- Unit testing for individual components
+- Integration testing for subsystems
+- System testing for complete applications
+- Regression testing to prevent new issues
+
+## Practical Example: Debugging a Navigation System
+
+```bash
+# Monitor the robot's pose
+ros2 topic echo /amcl_pose geometry_msgs/msg/PoseWithCovarianceStamped
+
+# Check the costmap updates
+ros2 topic echo /local_costmap/costmap_updates
+
+# Monitor navigation actions
+ros2 action list | grep navigate
+
+# Check system parameters
+ros2 param list nav2_bringup_node
+
+# Record data for later analysis
+ros2 bag record /scan /amcl_pose /cmd_vel /local_costmap/costmap
+```
+
+## Troubleshooting Common Issues
+
+### Topic Connection Problems
+- Check if nodes are on the same ROS domain
+- Verify network configuration
+- Check for firewall issues
+
+### Performance Issues
+- Monitor CPU and memory usage
+- Check message rates and bandwidth
+- Optimize data processing pipelines
+
+### Timing Issues
+- Use appropriate QoS settings
+- Check for blocking operations
+- Monitor real-time performance
+
+## Summary
+
+ROS 2 provides a comprehensive set of tools for development, debugging, and monitoring robotic applications. Mastering these tools is essential for creating robust and reliable robotic systems. The systematic approach to debugging, combined with appropriate use of logging, visualization, and data recording tools, enables efficient identification and resolution of issues across all stages of the AI → Simulation → Physical Robot development pipeline.

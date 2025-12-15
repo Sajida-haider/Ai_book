@@ -1,0 +1,320 @@
+---
+sidebar_position: 2
+---
+
+# Lesson 2: Sensor Simulation in Gazebo
+
+## Introduction to Sensor Simulation
+
+Sensor simulation in Gazebo provides realistic emulation of physical sensors, enabling development and testing of perception algorithms in virtual environments. Accurate sensor simulation is crucial for the sim-to-real transfer of robotic systems.
+
+## Camera Sensors
+
+### Basic Camera Simulation
+
+Gazebo provides realistic camera simulation with:
+- **Intrinsic parameters**: Focal length, principal point, distortion
+- **Extrinsic parameters**: Position and orientation relative to the robot
+- **Image properties**: Resolution, format, field of view
+- **Noise models**: Gaussian noise, quantization effects
+
+### Camera Configuration
+
+```xml
+<sensor name="camera" type="camera">
+  <always_on>true</always_on>
+  <visualize>true</visualize>
+  <camera>
+    <horizontal_fov>1.047</horizontal_fov>
+    <image>
+      <width>640</width>
+      <height>480</height>
+      <format>R8G8B8</format>
+    </image>
+    <clip>
+      <near>0.1</near>
+      <far>100</far>
+    </clip>
+    <noise>
+      <type>gaussian</type>
+      <mean>0.0</mean>
+      <stddev>0.01</stddev>
+    </noise>
+  </camera>
+  <plugin name="camera_controller" filename="libgazebo_ros_camera.so">
+    <frame_name>camera_frame</frame_name>
+    <topic_name>image_raw</topic_name>
+  </plugin>
+</sensor>
+```
+
+### Stereo Cameras
+
+For depth perception:
+- Two synchronized cameras with known baseline
+- Rectified image pairs for stereo processing
+- Disparity map generation
+
+## LIDAR and Range Sensors
+
+### Ray-Based Sensors
+
+Gazebo's ray-based sensors simulate:
+- **Hokuyo-style scanners**: Single-plane LIDAR
+- **3D LIDAR**: Multi-plane or spinning sensors
+- **Ray tracing**: Accurate beam simulation and reflection
+
+### LIDAR Configuration
+
+```xml
+<sensor name="laser" type="ray">
+  <always_on>true</always_on>
+  <visualize>true</visualize>
+  <update_rate>10</update_rate>
+  <ray>
+    <scan>
+      <horizontal>
+        <samples>720</samples>
+        <resolution>1</resolution>
+        <min_angle>-1.570796</min_angle>
+        <max_angle>1.570796</max_angle>
+      </horizontal>
+    </scan>
+    <range>
+      <min>0.10</min>
+      <max>30.0</max>
+      <resolution>0.01</resolution>
+    </range>
+  </ray>
+  <plugin name="laser_controller" filename="libgazebo_ros_laser.so">
+    <topic_name>scan</topic_name>
+    <frame_name>laser_frame</frame_name>
+  </plugin>
+</sensor>
+```
+
+### Multi-Beam LIDAR
+
+For 3D point cloud generation:
+- Multiple horizontal and vertical beams
+- Accurate timing simulation
+- Noise and occlusion modeling
+
+## IMU Simulation
+
+### Inertial Measurement Units
+
+IMU sensors in Gazebo provide:
+- **Linear acceleration**: With bias and noise
+- **Angular velocity**: With drift and noise
+- **Orientation**: Computed from integration
+- **Temperature effects**: Drift modeling based on temperature
+
+### IMU Configuration
+
+```xml
+<sensor name="imu_sensor" type="imu">
+  <always_on>true</always_on>
+  <update_rate>100</update_rate>
+  <visualize>false</visualize>
+  <imu>
+    <angular_velocity>
+      <x>
+        <noise type="gaussian">
+          <mean>0.0</mean>
+          <stddev>0.01</stddev>
+        </noise>
+      </x>
+      <y>
+        <noise type="gaussian">
+          <mean>0.0</mean>
+          <stddev>0.01</stddev>
+        </noise>
+      </y>
+      <z>
+        <noise type="gaussian">
+          <mean>0.0</mean>
+          <stddev>0.01</stddev>
+        </noise>
+      </z>
+    </angular_velocity>
+    <linear_acceleration>
+      <x>
+        <noise type="gaussian">
+          <mean>0.0</mean>
+          <stddev>0.017</stddev>
+        </noise>
+      </x>
+      <y>
+        <noise type="gaussian">
+          <mean>0.0</mean>
+          <stddev>0.017</stddev>
+        </noise>
+      </y>
+      <z>
+        <noise type="gaussian">
+          <mean>0.0</mean>
+          <stddev>0.017</stddev>
+        </noise>
+      </z>
+    </linear_acceleration>
+  </imu>
+</sensor>
+```
+
+## Force and Torque Sensors
+
+### Joint Force/Torque Sensors
+
+For robot control and interaction:
+- **Joint effort**: Measured forces and torques at joints
+- **Contact forces**: Detection of collisions and interactions
+- **Load sensing**: Force feedback for manipulation tasks
+
+### Force/Torque Configuration
+
+```xml
+<sensor name="ft_sensor" type="force_torque">
+  <always_on>true</always_on>
+  <update_rate>100</update_rate>
+  <force_torque>
+    <frame>sensor</frame>
+    <measure_direction>child_to_parent</measure_direction>
+  </force_torque>
+</sensor>
+```
+
+## GPS and Position Sensors
+
+### GPS Simulation
+
+For outdoor robotics applications:
+- **Position accuracy**: Simulated with realistic error models
+- **Velocity measurement**: Doppler-based velocity estimation
+- **Time synchronization**: GPS time simulation
+- **Multipath effects**: Signal reflection modeling
+
+### Magnetometer Simulation
+
+For heading and orientation:
+- **Magnetic field modeling**: Local magnetic field simulation
+- **Disturbance modeling**: Magnetic interference simulation
+- **Calibration support**: Hard and soft iron calibration
+
+## Advanced Sensor Features
+
+### Multi-Sensor Fusion
+
+Gazebo supports:
+- **Sensor synchronization**: Time-stamped data alignment
+- **Coordinate frame transforms**: Automatic TF publishing
+- **Data correlation**: Cross-sensor validation
+
+### Dynamic Sensor Properties
+
+- **Adaptive parameters**: Runtime sensor configuration
+- **Environmental effects**: Weather, lighting, and interference
+- **Degradation modeling**: Sensor aging and wear simulation
+
+## AI → Simulation → Physical Robot Mapping
+
+In the context of sensor simulation:
+1. **AI**: Develop perception algorithms with idealized sensor models
+2. **Simulation**: Implement realistic sensor models with noise and limitations
+3. **Physical Robot**: Validate sensor simulation against real hardware performance
+
+## Sensor Integration with ROS 2
+
+### Message Types
+
+Gazebo sensors publish standard ROS 2 message types:
+- **sensor_msgs/msg/Image**: Camera data
+- **sensor_msgs/msg/LaserScan**: LIDAR data
+- **sensor_msgs/msg/Imu**: IMU data
+- **sensor_msgs/msg/JointState**: Joint position/velocity/effort
+
+### TF Integration
+
+Automatic coordinate frame publishing:
+```xml
+<plugin name="camera_tf_publisher" filename="libgazebo_ros_tf_publisher.so">
+  <frame_name>base_link</frame_name>
+  <child_frame_name>camera_frame</child_frame_name>
+</plugin>
+```
+
+## Calibration and Validation
+
+### Sensor Calibration
+
+- **Intrinsic calibration**: Internal sensor parameters
+- **Extrinsic calibration**: Sensor position/orientation relative to robot
+- **Temporal calibration**: Synchronization between sensors
+
+### Validation Techniques
+
+- **Ground truth comparison**: Simulation vs. actual measurements
+- **Cross-validation**: Multiple sensors for same measurement
+- **Statistical analysis**: Noise and accuracy characterization
+
+## Performance Considerations
+
+### Computational Load
+
+- **Real-time constraints**: Sensor update rates and processing
+- **Parallel processing**: Multi-threaded sensor simulation
+- **GPU acceleration**: Rendering-based sensor simulation
+
+### Quality vs. Performance Trade-offs
+
+- **Accuracy**: Detailed physics vs. computational efficiency
+- **Update rates**: Sensor frequency vs. simulation stability
+- **Resolution**: Sensor quality vs. computational load
+
+## Practical Example: Multi-Sensor Robot Configuration
+
+```xml
+<model name="sensor_robot">
+  <!-- Camera -->
+  <sensor name="front_camera" type="camera">
+    <pose>0.2 0 0.3 0 0 0</pose>
+    <camera>
+      <horizontal_fov>1.047</horizontal_fov>
+      <image>
+        <width>640</width>
+        <height>480</height>
+      </image>
+    </camera>
+  </sensor>
+
+  <!-- LIDAR -->
+  <sensor name="front_lidar" type="ray">
+    <pose>0.2 0 0.4 0 0 0</pose>
+    <ray>
+      <scan>
+        <horizontal>
+          <samples>720</samples>
+          <min_angle>-3.14159</min_angle>
+          <max_angle>3.14159</max_angle>
+        </horizontal>
+      </scan>
+    </ray>
+  </sensor>
+
+  <!-- IMU -->
+  <sensor name="imu" type="imu">
+    <pose>0 0 0.2 0 0 0</pose>
+  </sensor>
+</model>
+```
+
+## Common Issues and Solutions
+
+- **Timing issues**: Ensure proper update rates and synchronization
+- **Noise levels**: Calibrate noise parameters to match real sensors
+- **Coordinate frames**: Verify TF tree and frame relationships
+- **Performance**: Optimize sensor complexity for real-time operation
+
+## Summary
+
+Sensor simulation in Gazebo provides realistic emulation of physical sensors essential for developing and testing perception algorithms. Understanding the configuration and characteristics of different sensor types, along with their integration into the AI → Simulation → Physical Robot pipeline, enables effective sim-to-real transfer of robotic systems. Proper calibration and validation of sensor models ensures that algorithms developed in simulation will perform reliably on real hardware.
